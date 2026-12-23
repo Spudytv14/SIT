@@ -706,14 +706,12 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
   .toast.err{border-color:rgba(255,107,107,0.4);}
 
-  /* loader */
-  #loader {
-    position: fixed; inset: 0;
-    background: var(--navy); z-index: 99999;
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column; gap: 10px;
+  /* Content must remain visible if scroll effects fail or are disabled. */
+  body:not(.has-scroll-effects) [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
   }
-  .loader-brand { font-family: 'Space Grotesk'; font-size: 24px; font-weight: 700; }
 
   /* ---------- RESPONSIVE ---------- */
   @media(max-width:940px){
@@ -736,12 +734,6 @@
 </style>
 </head>
 <body>
-<!-- ================= LOADER ================= -->
-<div id="loader">
-  <div class="loader-brand"><b class="brand-gold">SPUDY INTELLIGENCE TECHNOLOGY</b></div>
-  <div style="font-size:12px; color:var(--muted); letter-spacing: 2px;">LOADING</div>
-</div>
-
 <!-- ================= 3D BACKGROUND ================= -->
 <canvas id="bg-canvas" style="position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; pointer-events:none;"></canvas>
 
@@ -1312,67 +1304,74 @@
 
 <script>
 /* ============ 3D BACKGROUND (Three.js) ============ */
-const canvas = document.querySelector('#bg-canvas');
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+const allowMotion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (allowMotion && window.THREE) {
+  try {
+    const canvas = document.querySelector('#bg-canvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
 
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-const particlesGeometry = new THREE.BufferGeometry();
-const particlesCount = 700;
-const posArray = new Float32Array(particlesCount * 3);
-
-for(let i = 0; i < particlesCount * 3; i++) {
-    posArray[i] = (Math.random() - 0.5) * 10;
-}
-particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-const particlesMaterial = new THREE.PointsMaterial({
-    size: 0.02,
-    color: 0x0284c7, // cyan
-    transparent: true,
-    opacity: 0.6,
-});
-const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
-scene.add(particlesMesh);
-
-camera.position.z = 3;
-
-let mouseX = 0;
-let mouseY = 0;
-let targetX = 0;
-let targetY = 0;
-
-document.addEventListener('mousemove', (event) => {
-    mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-    mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
-});
-
-const clock = new THREE.Clock();
-
-const tick = () => {
-    const elapsedTime = clock.getElapsedTime();
-    targetX = mouseX * 0.5;
-    targetY = mouseY * 0.5;
-
-    particlesMesh.rotation.y += 0.001;
-    particlesMesh.rotation.x += 0.001;
-
-    // Parallax on mouse move
-    particlesMesh.rotation.y += 0.05 * (targetX - particlesMesh.rotation.y);
-    particlesMesh.rotation.x += 0.05 * (targetY - particlesMesh.rotation.x);
-
-    renderer.render(scene, camera);
-    window.requestAnimationFrame(tick);
-};
-tick();
-
-window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 700;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    for(let i = 0; i < particlesCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 10;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({
+        size: 0.02,
+        color: 0x0284c7, // cyan
+        transparent: true,
+        opacity: 0.6,
+    });
+    const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particlesMesh);
+
+    camera.position.z = 3;
+
+    let mouseX = 0;
+    let mouseY = 0;
+    let targetX = 0;
+    let targetY = 0;
+
+    document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+        mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    const clock = new THREE.Clock();
+
+    const tick = () => {
+        const elapsedTime = clock.getElapsedTime();
+        targetX = mouseX * 0.5;
+        targetY = mouseY * 0.5;
+
+        particlesMesh.rotation.y += 0.001;
+        particlesMesh.rotation.x += 0.001;
+
+        // Parallax on mouse move
+        particlesMesh.rotation.y += 0.05 * (targetX - particlesMesh.rotation.y);
+        particlesMesh.rotation.x += 0.05 * (targetY - particlesMesh.rotation.x);
+
+        renderer.render(scene, camera);
+        window.requestAnimationFrame(tick);
+    };
+    tick();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  } catch (error) {
+    console.warn('Optional background animation unavailable:', error);
+  }
+}
 
 /* ============ FLOATING BUTTON LOGIC ============ */
 window.addEventListener('scroll', () => {
@@ -1385,45 +1384,44 @@ window.addEventListener('scroll', () => {
 });
 
 /* ============ MAGNETIC BUTTONS ============ */
-// Magnetic Buttons
-const magneticBtns = document.querySelectorAll('.btn');
-magneticBtns.forEach(btn => {
-    btn.addEventListener('mousemove', (e) => {
-        const rect = btn.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
+if (allowMotion && window.gsap) {
+  // Magnetic Buttons
+  const magneticBtns = document.querySelectorAll('.btn');
+  magneticBtns.forEach(btn => {
+      btn.addEventListener('mousemove', (e) => {
+          const rect = btn.getBoundingClientRect();
+          const x = e.clientX - rect.left - rect.width / 2;
+          const y = e.clientY - rect.top - rect.height / 2;
 
-        gsap.to(btn, {
-            x: x * 0.3,
-            y: y * 0.3,
-            duration: 0.3,
-            ease: 'power2.out'
-        });
-    });
-    btn.addEventListener('mouseleave', () => {
-        gsap.to(btn, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' });
-    });
-});
+          gsap.to(btn, {
+              x: x * 0.3,
+              y: y * 0.3,
+              duration: 0.3,
+              ease: 'power2.out'
+          });
+      });
+      btn.addEventListener('mouseleave', () => {
+          gsap.to(btn, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' });
+      });
+  });
+}
 
-/* ============ AOS INIT ============ */
-AOS.init({
-    once: true,
-    offset: 50,
-});
+/* ============ OPTIONAL SCROLL EFFECTS ============ */
+if (allowMotion && window.AOS) {
+  try {
+    AOS.init({ once: true, offset: 50 });
+    document.body.classList.add('has-scroll-effects');
+  } catch (error) {
+    console.warn('Optional scroll effects unavailable:', error);
+  }
+}
 
-/* ============ PAGE TRANSITIONS & LOADER (GSAP) ============ */
-window.addEventListener('load', () => {
-    gsap.to('#loader', {
-        opacity: 0,
-        duration: 1,
-        ease: 'power2.inOut',
-        onComplete: () => {
-            document.getElementById('loader').style.display = 'none';
-        }
-    });
-
+/* ============ OPTIONAL HEADER ANIMATION ============ */
+if (allowMotion && window.gsap) {
+  window.addEventListener('load', () => {
     gsap.from('header', { y: -100, opacity: 0, duration: 1, delay: 0.5, ease: 'power3.out' });
-});
+  });
+}
 
 /* ============ SUPABASE SETUP ============ */
 const SUPABASE_URL = 'https://ijpvyslgopwqtochosou.supabase.co';
